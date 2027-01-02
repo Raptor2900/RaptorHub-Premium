@@ -21,23 +21,11 @@ end
 
 local oldPlatform = workspace:FindFirstChild("SafeHealPlatform")
 if oldPlatform then
-	pcall(function()
-		oldPlatform:Destroy()
-	end)
+	pcall(function() oldPlatform:Destroy() end)
 end
 
 local SCRIPT_URL = ""
 local AutoReExecute = true
-
-local function getEnvTable()
-	if type(getgenv) == "function" then
-		local ok, env = pcall(getgenv)
-		if ok and type(env) == "table" then
-			return env
-		end
-	end
-	return _G
-end
 
 local function getQueueOnTeleport()
 	local fn = queue_on_teleport
@@ -51,20 +39,12 @@ local function getQueueOnTeleport()
 end
 
 local function queueReExecute()
-	if not AutoReExecute or SCRIPT_URL == "" then
-		return false
-	end
+	if not AutoReExecute or SCRIPT_URL == "" then return false end
 	local queueFn = getQueueOnTeleport()
-	if not queueFn then
-		return false
-	end
-	if _G.RaptorHub_AS_Dungeon_Queued then
-		return true
-	end
+	if not queueFn then return false end
+	if _G.RaptorHub_AS_Dungeon_Queued then return true end
 
-	local payload = "task.spawn(function() if not game:IsLoaded() then game.Loaded:Wait() end local ok,src=pcall(function() return game:HttpGet('"
-		.. SCRIPT_URL
-		.. "') end) if ok and type(src)=='string' and #src>0 then local fn=loadstring(src) if fn then pcall(fn) end end end)"
+	local payload = "task.spawn(function() if not game:IsLoaded() then game.Loaded:Wait() end local ok,src=pcall(function() return game:HttpGet('" .. SCRIPT_URL .. "') end) if ok and type(src)=='string' and #src>0 then local fn=loadstring(src) if fn then pcall(fn) end end end)"
 	local ok = pcall(queueFn, payload)
 	if ok then
 		_G.RaptorHub_AS_Dungeon_Queued = true
@@ -75,9 +55,7 @@ end
 pcall(function()
 	if LocalPlayer and LocalPlayer.OnTeleport then
 		LocalPlayer.OnTeleport:Connect(function(state)
-			if not isCurrentRun() then
-				return
-			end
+			if not isCurrentRun() then return end
 			if state == Enum.TeleportState.Started or state == Enum.TeleportState.InProgress then
 				queueReExecute()
 			elseif state == Enum.TeleportState.Failed then
@@ -121,16 +99,12 @@ local function loadSavedConfig()
 	local ok, data = pcall(function()
 		local readFn = readfile or (syn and syn.readfile)
 		local existsFn = isfile or (syn and syn.isfile)
-		if type(readFn) ~= "function" then
-			return nil
-		end
+		if type(readFn) ~= "function" then return nil end
 		if type(existsFn) == "function" and not existsFn(CONFIG_FILE) then
 			return nil
 		end
 		local raw = readFn(CONFIG_FILE)
-		if type(raw) ~= "string" or raw == "" then
-			return nil
-		end
+		if type(raw) ~= "string" or raw == "" then return nil end
 		return HttpService:JSONDecode(raw)
 	end)
 	if ok and type(data) == "table" then
@@ -149,9 +123,7 @@ end
 local function saveConfig()
 	pcall(function()
 		local writeFn = writefile or (syn and syn.writefile)
-		if type(writeFn) ~= "function" then
-			return
-		end
+		if type(writeFn) ~= "function" then return end
 
 		local makeFolderFn = makefolder or (syn and syn.makefolder)
 		local folderExistsFn = isfolder or (syn and syn.isfolder)
@@ -179,6 +151,16 @@ loadSavedConfig()
 -- ==========================================
 -- 1. WINDUI INIT + THEME + LOCKED BG
 -- ==========================================
+local function getEnvTable()
+	if type(getgenv) == "function" then
+		local ok, env = pcall(getgenv)
+		if ok and type(env) == "table" then
+			return env
+		end
+	end
+	return _G
+end
+
 local function loadWindUI()
 	local env = getEnvTable()
 	if env and type(env._RaptorWindUI) == "table" and type(env._RaptorWindUI.CreateWindow) == "function" then
@@ -199,9 +181,7 @@ local function loadWindUI()
 			if chunk then
 				local runOk, lib = pcall(chunk)
 				if runOk and type(lib) == "table" and type(lib.CreateWindow) == "function" then
-					if env then
-						env._RaptorWindUI = lib
-					end
+					if env then env._RaptorWindUI = lib end
 					return lib
 				end
 			else
@@ -251,9 +231,7 @@ local Window = WindUI:CreateWindow({
 })
 
 pcall(function()
-	if WindUI.SetTheme then
-		WindUI:SetTheme("RaptorDark")
-	end
+	if WindUI.SetTheme then WindUI:SetTheme("RaptorDark") end
 	if Window.Tag then
 		Window:Tag({ Title = "Premium", Color = Color3.fromHex("#e11d48") })
 	end
@@ -278,9 +256,7 @@ local function toggleOrOpenWindow()
 			handled = true
 		end
 	end)
-	if handled then
-		return
-	end
+	if handled then return end
 
 	pcall(function()
 		local containers = { LocalPlayer:FindFirstChild("PlayerGui"), game:GetService("CoreGui") }
@@ -297,9 +273,7 @@ local function toggleOrOpenWindow()
 end
 
 UserInputService.InputBegan:Connect(function(input, isProcessed)
-	if isProcessed or not isCurrentRun() then
-		return
-	end
+	if isProcessed or not isCurrentRun() then return end
 	if input.KeyCode == Enum.KeyCode.K then
 		toggleOrOpenWindow()
 	end
@@ -327,13 +301,9 @@ local function applyLockAllState()
 		if t then
 			pcall(function()
 				if LockAllToggles then
-					if type(t.Lock) == "function" then
-						t:Lock()
-					end
+					if type(t.Lock) == "function" then t:Lock() end
 				else
-					if type(t.Unlock) == "function" then
-						t:Unlock()
-					end
+					if type(t.Unlock) == "function" then t:Unlock() end
 				end
 			end)
 		end
@@ -346,16 +316,12 @@ local function createManagedToggle(tab, title, getter, setter)
 		Title = title,
 		Value = getter(),
 		Callback = function(v)
-			if isRevertingToggle then
-				return
-			end
+			if isRevertingToggle then return end
 			if LockAllToggles then
 				local currentVal = getter()
 				if v ~= currentVal and toggleObj and type(toggleObj.Set) == "function" then
 					isRevertingToggle = true
-					pcall(function()
-						toggleObj:Set(currentVal)
-					end)
+					pcall(function() toggleObj:Set(currentVal) end)
 					isRevertingToggle = false
 				end
 				return
@@ -411,7 +377,7 @@ local cachedDangerSnap = {}
 local lastDangerCacheTime = 0
 local MAX_DANGER_PARTS = 64
 
-local DistanceBehind = 3
+local DistanceBehind = 5
 local HeightOffset = 0
 
 local LowHPThreshold = 0.20
@@ -427,7 +393,8 @@ local OrbitRadius = 25
 local lastHealCheckTime = 0
 local cachedHealState = false
 
-local isFarmingMinigame = false
+local isFarmingSwitch = false
+local isFarmingKey = false
 local isPickingUpBonus = false
 local isStartingDungeon = false
 local isAwaitingDungeonEntry = false
@@ -447,7 +414,7 @@ local AreaBuildNames = {
 	Area3Build = true,
 }
 
-local MINIGAME_KEY_NAMES = {
+local MinigameKeyNames = {
 	"KeyCard",
 	"DataCore",
 	"MusicCrystal",
@@ -457,205 +424,13 @@ local MINIGAME_KEY_NAMES = {
 	"GoldenGear",
 }
 
-local isRobloxFocused = true
-pcall(function()
-	isRobloxFocused = UserInputService:GetFocusedTextBox() == nil
-	UserInputService.WindowFocused:Connect(function()
-		isRobloxFocused = true
-	end)
-	UserInputService.WindowFocusReleased:Connect(function()
-		isRobloxFocused = false
-	end)
-end)
-
-local function getFireProximityPrompt()
-	local env = getEnvTable()
-	return (env and env.fireproximityprompt) or fireproximityprompt
-end
-
-local function getFireClickDetector()
-	local env = getEnvTable()
-	return (env and env.fireclickdetector) or fireclickdetector
-end
-
-local function getFireSignal()
-	local env = getEnvTable()
-	return (env and env.firesignal) or firesignal
-end
-
-local function getConnectionsFn()
-	local env = getEnvTable()
-	return (env and env.getconnections) or getconnections
-end
-
-local function getDungeonPartyRemote()
-	local direct = ReplicatedStorage:FindFirstChild("DungeonPartyRemote")
-	if direct and direct:IsA("RemoteEvent") then
-		return direct
-	end
-	for _, desc in ipairs(ReplicatedStorage:GetDescendants()) do
-		if desc:IsA("RemoteEvent") and desc.Name == "DungeonPartyRemote" then
-			return desc
-		end
-	end
-	return nil
-end
-
-local function fireDungeonStartRemote()
-	local event = getDungeonPartyRemote()
-	if not event then
-		warn("[AutoStartDungeon] DungeonPartyRemote not found in ReplicatedStorage")
-		return false
-	end
-	local ok, err = pcall(function()
-		event:FireServer("start")
-	end)
-	if not ok then
-		warn("[AutoStartDungeon] FireServer failed:", err)
-		return false
-	end
-	return true
-end
-
-local function getExactAutoAttackHolder()
-	local playerGui = LocalPlayer:FindFirstChild("PlayerGui")
-	local topbar = playerGui and playerGui:FindFirstChild("TopbarStandard")
-	local holders = topbar and topbar:FindFirstChild("Holders")
-	local left = holders and holders:FindFirstChild("Left")
-	return left and left:FindFirstChild("AutoAttack") or nil
-end
-
-local function findAutoAttackButtons()
-	local targets = {}
-	local holder = getExactAutoAttackHolder()
-	if holder then
-		if holder:IsA("GuiButton") then
-			table.insert(targets, holder)
-		end
-		for _, desc in ipairs(holder:GetDescendants()) do
-			if desc:IsA("GuiButton") then
-				table.insert(targets, desc)
-			end
-		end
-		if #targets > 0 then
-			return targets, holder
-		end
-	end
-
-	local containers = { LocalPlayer:FindFirstChild("PlayerGui"), game:GetService("CoreGui") }
-	for _, container in ipairs(containers) do
-		if container then
-			for _, desc in ipairs(container:GetDescendants()) do
-				if desc:IsA("GuiButton") and not desc:FindFirstAncestor("RaptorHub_AS_Dungeon_WindUI") then
-					local nameLower = desc.Name:lower()
-					local textLower = ""
-					if desc:IsA("TextButton") then
-						textLower = (desc.Text or ""):lower()
-					else
-						local lbl = desc:FindFirstChildWhichIsA("TextLabel", true)
-						if lbl then
-							textLower = (lbl.Text or ""):lower()
-						end
-					end
-					if nameLower:find("autoattack", 1, true) or textLower:find("auto", 1, true) then
-						table.insert(targets, desc)
-					end
-				end
-			end
-		end
-	end
-	return targets, holder
-end
-
-local function getExplicitAutoAttackState(holder)
-	if not holder then
-		return nil
-	end
-	for _, attrName in ipairs({ "Active", "Enabled", "Toggled", "Selected", "IsSelected" }) do
-		local val = holder:GetAttribute(attrName)
-		if type(val) == "boolean" then
-			return val
-		end
-	end
-	return nil
-end
-
-local function clickGuiButtonOnce(btn)
-	if not btn or not btn.Parent then
-		return false
-	end
-
-	local fireSig = getFireSignal()
-	if type(fireSig) == "function" then
-		for _, sigName in ipairs({ "MouseButton1Click", "Activated" }) do
-			local ok = pcall(function()
-				fireSig(btn[sigName])
-			end)
-			if ok then
-				return true
-			end
-		end
-	end
-
-	local getConns = getConnectionsFn()
-	if type(getConns) == "function" then
-		for _, sigName in ipairs({ "MouseButton1Click", "Activated" }) do
-			local ok, conns = pcall(function()
-				return getConns(btn[sigName])
-			end)
-			if ok and type(conns) == "table" and #conns > 0 then
-				for _, conn in ipairs(conns) do
-					if conn and type(conn.Fire) == "function" then
-						local fired = pcall(function()
-							conn:Fire()
-						end)
-						if fired then
-							return true
-						end
-					elseif conn and type(conn.Function) == "function" then
-						local fired = pcall(function()
-							conn.Function()
-						end)
-						if fired then
-							return true
-						end
-					end
-				end
-			end
-		end
-	end
-
-	return false
-end
-
-local function triggerAutoAttackOnce()
-	local buttons, holder = findAutoAttackButtons()
-	if #buttons == 0 then
-		return false
-	end
-
-	local explicitState = getExplicitAutoAttackState(holder)
-	if explicitState == true then
-		return true
-	end
-
-	for _, btn in ipairs(buttons) do
-		if clickGuiButtonOnce(btn) then
-			return true
-		end
-	end
-	return false
-end
-
 local function getNPCFolder()
 	return workspace:FindFirstChild("NPC")
 end
 
 local function getRootPart()
 	local char = LocalPlayer.Character
-	if not char then
-		return nil
-	end
+	if not char then return nil end
 	return char:FindFirstChild("HumanoidRootPart") or char.PrimaryPart
 end
 
@@ -665,14 +440,7 @@ local function isInDungeonMap()
 end
 
 local function isBusyWithObjective()
-	return isHealingStandby
-		or isFarmingMinigame
-		or isPickingUpBonus
-		or isStartingDungeon
-		or isAwaitingDungeonEntry
-		or isIntentionalReset
-		or isWorldAutoKillResetting
-		or isServerHopping
+	return isHealingStandby or isFarmingSwitch or isFarmingKey or isPickingUpBonus or isStartingDungeon or isAwaitingDungeonEntry or isIntentionalReset or isWorldAutoKillResetting or isServerHopping
 end
 
 local function getDungeonPickupsFolder()
@@ -686,17 +454,13 @@ local function getToolBySlot(backpack, slotIndex)
 			table.insert(tools, item)
 		end
 	end
-	table.sort(tools, function(a, b)
-		return a.Name < b.Name
-	end)
+	table.sort(tools, function(a, b) return a.Name < b.Name end)
 	return tools[slotIndex + 1]
 end
 
 local function getEquippedTool(character)
 	for _, item in ipairs(character:GetChildren()) do
-		if item:IsA("Tool") then
-			return item
-		end
+		if item:IsA("Tool") then return item end
 	end
 	return nil
 end
@@ -776,9 +540,7 @@ local function findSmallestServerId(placeId, currentJobId)
 end
 
 local function serverHopToSmallServer()
-	if isServerHopping then
-		return
-	end
+	if isServerHopping then return end
 	isServerHopping = true
 	queueReExecute()
 
@@ -823,9 +585,7 @@ local function cancelPadServerHopCountdown(reason)
 end
 
 local function startPadServerHopCountdown()
-	if padCountdownActive or isServerHopping or not AllowToServerHop then
-		return
-	end
+	if padCountdownActive or isServerHopping or not AllowToServerHop then return end
 	padCountdownActive = true
 	padCountdownGeneration = padCountdownGeneration + 1
 	local myGen = padCountdownGeneration
@@ -838,7 +598,7 @@ local function startPadServerHopCountdown()
 				end
 				return
 			end
-			print(string.format("[ServerHop] Pad detected! Hopping to a small server in %d second%s...", remaining, remaining == 1 and "" or "s"))
+			print(string.format("[ServerHop] Hopping to a small server in %d second%s...", remaining, remaining == 1 and "" or "s"))
 			task.wait(1)
 		end
 
@@ -857,9 +617,7 @@ end
 
 local function isPartyBusyWithOthers(padStone, radius)
 	local targetPad = padStone or getPadStone()
-	if not targetPad or not targetPad.Parent then
-		return false
-	end
+	if not targetPad or not targetPad.Parent then return false end
 
 	local maxDist = radius or PAD_GUARD_RADIUS
 	local padPos = targetPad.Position
@@ -883,9 +641,7 @@ end
 
 local function teleportToPos(pos)
 	local myRoot = getRootPart()
-	if not myRoot then
-		return
-	end
+	if not myRoot then return end
 	myRoot.AssemblyLinearVelocity = Vector3.zero
 	myRoot.AssemblyAngularVelocity = Vector3.zero
 	myRoot.CFrame = CFrame.new(pos)
@@ -898,9 +654,7 @@ local function isPartInsideIgnoredFolder(part)
 	local curr = part.Parent
 	local depth = 0
 	while curr and curr ~= workspace and depth < 5 do
-		if IgnoreFolderNames[curr.Name] then
-			return true
-		end
+		if IgnoreFolderNames[curr.Name] then return true end
 		curr = curr.Parent
 		depth = depth + 1
 	end
@@ -989,9 +743,7 @@ local function isPosSafe(pos, dangerSnap)
 end
 
 local function areTrackedAttacksActive(trackedParts)
-	if not trackedParts or #trackedParts == 0 then
-		return false
-	end
+	if not trackedParts or #trackedParts == 0 then return false end
 	for i = 1, #trackedParts do
 		local part = trackedParts[i]
 		if part and part.Parent then
@@ -1019,17 +771,11 @@ local function getSafeNPCFarmCFrame(targetRoot, myRoot)
 	local seenThreat = {}
 	for i = 1, #baseThreats do
 		local t = baseThreats[i]
-		if not seenThreat[t] then
-			seenThreat[t] = true
-			combinedThreats[#combinedThreats + 1] = t
-		end
+		if not seenThreat[t] then seenThreat[t] = true; combinedThreats[#combinedThreats + 1] = t end
 	end
 	for i = 1, #myThreats do
 		local t = myThreats[i]
-		if not seenThreat[t] then
-			seenThreat[t] = true
-			combinedThreats[#combinedThreats + 1] = t
-		end
+		if not seenThreat[t] then seenThreat[t] = true; combinedThreats[#combinedThreats + 1] = t end
 	end
 
 	if #combinedThreats == 0 then
@@ -1037,8 +783,8 @@ local function getSafeNPCFarmCFrame(targetRoot, myRoot)
 	end
 
 	local angles = { 0, 45, -45, 90, -90, 135, -135, 180 }
-	local radii = { math.max(DistanceBehind, 5), 12, 20 }
-	local heights = { HeightOffset, HeightOffset + 10, HeightOffset + 22 }
+	local radii = { math.max(DistanceBehind, 7), 14, 24 }
+	local heights = { HeightOffset, HeightOffset + 12, HeightOffset + 26 }
 
 	local bestPos, bestScore = nil, math.huge
 	local targetCF = targetRoot.CFrame
@@ -1063,25 +809,21 @@ local function getSafeNPCFarmCFrame(targetRoot, myRoot)
 		end
 	end
 
-	local fallbackPos = Vector3.new(basePos.X, targetRoot.Position.Y + 34, basePos.Z)
+	local fallbackPos = Vector3.new(basePos.X, targetRoot.Position.Y + 38, basePos.Z)
 	return CFrame.new(fallbackPos, targetRoot.Position), true, combinedThreats
 end
 
 local function isInsideGate2(obj, dividerGate2)
 	local curr = obj
 	while curr and curr ~= dividerGate2 do
-		if curr.Name == "Gate2" then
-			return true
-		end
+		if curr.Name == "Gate2" then return true end
 		curr = curr.Parent
 	end
 	return false
 end
 
 local function cleanDividerGate2(dividerGate2)
-	if not dividerGate2 then
-		return
-	end
+	if not dividerGate2 then return end
 	for _, child in ipairs(dividerGate2:GetChildren()) do
 		if child.Name ~= "Gate2" and not isInsideGate2(child, dividerGate2) then
 			child:Destroy()
@@ -1091,9 +833,7 @@ end
 
 local function destroyAreaBuilds()
 	local dungeonMap = workspace:FindFirstChild("DungeonMap")
-	if not dungeonMap then
-		return
-	end
+	if not dungeonMap then return end
 
 	for _, worldFolder in ipairs(dungeonMap:GetChildren()) do
 		for _, desc in ipairs(worldFolder:GetDescendants()) do
@@ -1194,9 +934,6 @@ local function updateHealStandby(stepOrbit)
 end
 
 local function tapKey(keyCode)
-	if not isRobloxFocused then
-		return
-	end
 	pcall(function()
 		VirtualInputManager:SendKeyEvent(true, keyCode, false, game)
 		task.wait(0.03)
@@ -1204,11 +941,47 @@ local function tapKey(keyCode)
 	end)
 end
 
+local function getFireProximityPrompt()
+	local env = getEnvTable()
+	return env.fireproximityprompt or fireproximityprompt
+end
+
+local function triggerPromptBackground(prompt)
+	if not prompt or not prompt.Parent or not prompt:IsA("ProximityPrompt") then
+		return false
+	end
+
+	pcall(function()
+		prompt.HoldDuration = 0
+		prompt.MaxActivationDistance = 500
+		prompt.RequiresLineOfSight = false
+	end)
+
+	local fireFn = getFireProximityPrompt()
+	if type(fireFn) == "function" then
+		local ok = pcall(fireFn, prompt)
+		if ok then return true end
+	end
+
+	local triggeredOk = false
+	pcall(function()
+		if type(prompt.InputHoldBegin) == "function" then
+			prompt:InputHoldBegin()
+		end
+		if type(prompt.InputHoldEnd) == "function" then
+			prompt:InputHoldEnd()
+		end
+		if type(firesignal) == "function" and prompt.Triggered then
+			firesignal(prompt.Triggered, LocalPlayer)
+			triggeredOk = true
+		end
+	end)
+	return triggeredOk
+end
+
 local function triggerTouch(root, part)
 	local fn = (getgenv and getgenv().firetouchinterest) or firetouchinterest
-	if type(fn) ~= "function" then
-		return
-	end
+	if type(fn) ~= "function" then return end
 	pcall(function()
 		fn(root, part, 0)
 		fn(root, part, 1)
@@ -1219,44 +992,30 @@ local function getTargetRoot(model)
 	if model:IsA("Model") then
 		local humanoid = model:FindFirstChildOfClass("Humanoid")
 		local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
-		if root and (not humanoid or humanoid.Health > 0) then
-			return root
-		end
+		if root and (not humanoid or humanoid.Health > 0) then return root end
 	end
 	return nil
 end
 
 local function getPickupTouchPart(targetObj)
-	if not targetObj or not targetObj.Parent then
-		return nil
-	end
-	if targetObj:IsA("BasePart") then
-		return targetObj
-	end
+	if not targetObj or not targetObj.Parent then return nil end
+	if targetObj:IsA("BasePart") then return targetObj end
 	for _, desc in ipairs(targetObj:GetDescendants()) do
 		if desc:IsA("TouchTransmitter") and desc.Parent and desc.Parent:IsA("BasePart") then
 			return desc.Parent
 		end
 	end
-	if targetObj:IsA("Model") and targetObj.PrimaryPart then
-		return targetObj.PrimaryPart
-	end
+	if targetObj:IsA("Model") and targetObj.PrimaryPart then return targetObj.PrimaryPart end
 	return targetObj:FindFirstChildWhichIsA("BasePart", true)
 end
 
 local function getTargetCFrame(targetObj, yOffset)
-	if not targetObj or not targetObj.Parent then
-		return nil
-	end
+	if not targetObj or not targetObj.Parent then return nil end
 	local offset = yOffset or 3
-	if targetObj:IsA("BasePart") then
-		return targetObj.CFrame * CFrame.new(0, offset, 0)
-	end
+	if targetObj:IsA("BasePart") then return targetObj.CFrame * CFrame.new(0, offset, 0) end
 	if targetObj:IsA("Model") then
 		local part = targetObj.PrimaryPart or targetObj:FindFirstChildWhichIsA("BasePart", true)
-		if part then
-			return part.CFrame * CFrame.new(0, offset, 0)
-		end
+		if part then return part.CFrame * CFrame.new(0, offset, 0) end
 	end
 	return nil
 end
@@ -1265,110 +1024,71 @@ local function configureGoalPrompts(targetObj)
 	local prompts = {}
 	for _, obj in ipairs(targetObj:GetDescendants()) do
 		if obj:IsA("ProximityPrompt") then
-			obj.HoldDuration = 0
-			obj.MaxActivationDistance = 500
-			obj.RequiresLineOfSight = false
-			table.insert(prompts, obj)
+			if obj.Name == "GoalPrompt" then
+				obj.HoldDuration = 0
+				obj.MaxActivationDistance = 500
+				obj.RequiresLineOfSight = false
+			end
+			prompts[#prompts + 1] = obj
 		end
 	end
 	return prompts
 end
 
-local function triggerGoalInteraction(goalObj, prompts)
-	local firedAny = false
-	local firePromptFn = getFireProximityPrompt()
-	local fireClickFn = getFireClickDetector()
-
-	if type(firePromptFn) == "function" and prompts then
-		for _, prompt in ipairs(prompts) do
-			if prompt and prompt.Parent then
-				local ok = pcall(function()
-					firePromptFn(prompt)
-				end)
-				if ok then
-					firedAny = true
-				end
-			end
-		end
-	end
-
-	if type(fireClickFn) == "function" then
-		for _, desc in ipairs(goalObj:GetDescendants()) do
-			if desc:IsA("ClickDetector") then
-				pcall(function()
-					fireClickFn(desc, 0)
-				end)
-				firedAny = true
-			end
-		end
-	end
-
-	if isRobloxFocused then
-		tapKey(Enum.KeyCode.E)
-		firedAny = true
-	end
-
-	return firedAny
-end
-
 local function farmHighlightedGoal(goalObj, activeCheck, setBusyFlag)
-	if not goalObj or not goalObj:FindFirstChild("GoalHighlight") then
-		return false
-	end
+	if not goalObj:FindFirstChild("GoalHighlight") then return false end
 	local prompts = configureGoalPrompts(goalObj)
 	local targetCF = getTargetCFrame(goalObj, 3)
 	local myRoot = getRootPart()
-	if not targetCF or not myRoot then
-		return false
-	end
+	if not targetCF or not myRoot then return false end
 
-	if setBusyFlag then
-		setBusyFlag(true)
-	end
+	if setBusyFlag then setBusyFlag(true) end
 	myRoot.AssemblyLinearVelocity = Vector3.zero
 	myRoot.CFrame = targetCF
 	task.wait(0.1)
 
 	local startTime = os.clock()
 	while isCurrentRun() and activeCheck() and (os.clock() - startTime) < 1.5 do
-		if updateHealStandby() or isIntentionalReset or isWorldAutoKillResetting then
-			break
-		end
-		if not goalObj.Parent or not goalObj:FindFirstChild("GoalHighlight") then
-			break
-		end
+		if updateHealStandby() or isIntentionalReset or isWorldAutoKillResetting then break end
+		if not goalObj.Parent or not goalObj:FindFirstChild("GoalHighlight") then break end
 		myRoot = getRootPart()
-		if not myRoot then
-			break
-		end
+		if not myRoot then break end
 		myRoot.AssemblyLinearVelocity = Vector3.zero
 		myRoot.CFrame = targetCF
-		triggerGoalInteraction(goalObj, prompts)
+
+		local firedAny = false
+		for i = 1, #prompts do
+			local p = prompts[i]
+			if p and p.Parent then
+				if triggerPromptBackground(p) then
+					firedAny = true
+				end
+			end
+		end
+		if not firedAny then
+			prompts = configureGoalPrompts(goalObj)
+			for i = 1, #prompts do
+				triggerPromptBackground(prompts[i])
+			end
+		end
+
 		task.wait(0.14)
 	end
 
-	if setBusyFlag then
-		setBusyFlag(false)
-	end
+	if setBusyFlag then setBusyFlag(false) end
 	return true
 end
 
 local function collectTouchPickup(pickup)
 	local touchPart = getPickupTouchPart(pickup)
-	if not touchPart then
-		return
-	end
+	if not touchPart then return end
 
 	local startTime = os.clock()
 	local toggle = false
 	while isCurrentRun() and AutoPickupBonus and pickup.Parent and touchPart.Parent and (os.clock() - startTime) < 0.45 do
-		if updateHealStandby() or isIntentionalReset or isWorldAutoKillResetting then
-			break
-		end
+		if updateHealStandby() or isIntentionalReset or isWorldAutoKillResetting then break end
 		local myRoot = getRootPart()
-		if not myRoot then
-			break
-		end
+		if not myRoot then break end
 		triggerTouch(myRoot, touchPart)
 		toggle = not toggle
 		local microOffset = toggle and Vector3.new(0, 0.5, 0) or Vector3.new(0, -0.5, 0)
@@ -1379,125 +1099,85 @@ local function collectTouchPickup(pickup)
 end
 
 local function isWorldAutoKillEnabled(worldName)
-	if AutoKillWorldSelection == "None" or AutoKillWorldSelection == "Endless" then
-		return false
-	end
+	if AutoKillWorldSelection == "None" or AutoKillWorldSelection == "Endless" then return false end
 	return AutoKillWorldSelection == worldName
 end
 
-local function processWorldMinigames(worldFolder, activeCheck)
-	if not worldFolder then
-		return
-	end
-
-	if not isWorldAutoKillEnabled(worldFolder.Name) then
-		local goals = worldFolder:FindFirstChild("Goals")
-		local switchesFolder = goals and goals:FindFirstChild("Switches")
-		if switchesFolder then
-			for _, switchModel in ipairs(switchesFolder:GetChildren()) do
-				if not isCurrentRun() or not activeCheck() or updateHealStandby() or isIntentionalReset or isWorldAutoKillResetting then
-					break
-				end
-				if switchModel:IsA("Model") and switchModel:FindFirstChild("GoalHighlight") then
-					farmHighlightedGoal(switchModel, activeCheck, function(state)
-						isFarmingMinigame = state
-					end)
-				end
+local function processWorldSwitches(worldFolder, activeCheck)
+	if not worldFolder or isWorldAutoKillEnabled(worldFolder.Name) then return end
+	local goals = worldFolder:FindFirstChild("Goals")
+	local switchesFolder = goals and goals:FindFirstChild("Switches")
+	if switchesFolder then
+		for _, switchModel in ipairs(switchesFolder:GetChildren()) do
+			if not isCurrentRun() or not activeCheck() or updateHealStandby() or isIntentionalReset or isWorldAutoKillResetting then break end
+			if switchModel:IsA("Model") and switchModel:FindFirstChild("GoalHighlight") then
+				farmHighlightedGoal(switchModel, activeCheck, function(state) isFarmingSwitch = state end)
 			end
 		end
 	end
+	isFarmingSwitch = false
+end
 
-	if not isCurrentRun() or not activeCheck() or updateHealStandby() or isIntentionalReset or isWorldAutoKillResetting then
-		return
-	end
-
+local function processWorldKeysAndReaders(worldFolder, keyNames, activeCheck)
+	if not worldFolder then return end
 	local keySet = {}
-	for _, name in ipairs(MINIGAME_KEY_NAMES) do
-		keySet[name] = true
-	end
+	for _, name in ipairs(keyNames) do keySet[name] = true end
 
 	for _, desc in ipairs(worldFolder:GetDescendants()) do
-		if not isCurrentRun() or not activeCheck() or updateHealStandby() or isIntentionalReset or isWorldAutoKillResetting then
-			break
-		end
+		if not isCurrentRun() or not activeCheck() or updateHealStandby() or isIntentionalReset or isWorldAutoKillResetting then break end
 		if keySet[desc.Name] and desc:FindFirstChild("GoalHighlight") then
-			farmHighlightedGoal(desc, activeCheck, function(state)
-				isFarmingMinigame = state
-			end)
+			farmHighlightedGoal(desc, activeCheck, function(state) isFarmingKey = state end)
 		end
 	end
 
 	if isCurrentRun() and activeCheck() and not updateHealStandby() and not isIntentionalReset and not isWorldAutoKillResetting then
 		for _, desc in ipairs(worldFolder:GetDescendants()) do
-			if not isCurrentRun() or not activeCheck() or updateHealStandby() or isIntentionalReset or isWorldAutoKillResetting then
-				break
-			end
+			if not isCurrentRun() or not activeCheck() or updateHealStandby() or isIntentionalReset or isWorldAutoKillResetting then break end
 			if desc.Name == "Reader" and desc:FindFirstChild("GoalHighlight") then
-				farmHighlightedGoal(desc, activeCheck, function(state)
-					isFarmingMinigame = state
-				end)
+				farmHighlightedGoal(desc, activeCheck, function(state) isFarmingKey = state end)
 			end
 		end
 	end
+	isFarmingKey = false
 end
 
 local function isMobAliveByName(obj, nameNeedle)
-	if not obj or not obj.Parent then
-		return false
-	end
-	if obj.Name:lower():find(nameNeedle, 1, true) == nil then
-		return false
-	end
+	if not obj or not obj.Parent then return false end
+	if obj.Name:lower():find(nameNeedle, 1, true) == nil then return false end
 	if obj:IsA("Model") then
 		local hum = obj:FindFirstChildOfClass("Humanoid")
-		if hum and hum.Health <= 0 then
-			return false
-		end
+		if hum and hum.Health <= 0 then return false end
 	end
 	return true
 end
 
 local function findDungeonWorldFolder(worldNames)
 	local dungeonMap = workspace:FindFirstChild("DungeonMap")
-	if not dungeonMap then
-		return nil
-	end
+	if not dungeonMap then return nil end
 	for _, name in ipairs(worldNames) do
 		local folder = dungeonMap:FindFirstChild(name)
-		if folder then
-			return folder
-		end
+		if folder then return folder end
 	end
 	return nil
 end
 
 local function hasMobInNPC(nameNeedle)
 	local npcFolder = getNPCFolder()
-	if not npcFolder then
-		return false
-	end
+	if not npcFolder then return false end
 	for _, child in ipairs(npcFolder:GetChildren()) do
-		if isMobAliveByName(child, nameNeedle) then
-			return true
-		end
+		if isMobAliveByName(child, nameNeedle) then return true end
 	end
 	return false
 end
 
 local function hasWorldSwitchHighlight(worldNames)
 	local worldFolder = findDungeonWorldFolder(worldNames)
-	if not worldFolder then
-		return false
-	end
+	if not worldFolder then return false end
 	local goals = worldFolder:FindFirstChild("Goals")
 	local switchesFolder = goals and goals:FindFirstChild("Switches")
-	if not switchesFolder then
-		return false
-	end
+	if not switchesFolder then return false end
 	for _, switchObj in ipairs(switchesFolder:GetChildren()) do
-		if switchObj:FindFirstChild("GoalHighlight") then
-			return true
-		end
+		if switchObj:FindFirstChild("GoalHighlight") then return true end
 	end
 	return false
 end
@@ -1513,9 +1193,7 @@ local WorldCheckMap = {
 
 local function shouldAutoKillSelectedWorld()
 	local selected = AutoKillWorldSelection
-	if not selected or selected == "None" or selected == "Endless" then
-		return false
-	end
+	if not selected or selected == "None" or selected == "Endless" then return false end
 	local cfg = WorldCheckMap[selected]
 	if cfg then
 		return hasMobInNPC(cfg.needle) or hasWorldSwitchHighlight(cfg.worlds)
@@ -1525,23 +1203,17 @@ end
 
 local function killLocalPlayer(keepWorldResetFlag)
 	local char = LocalPlayer.Character
-	if not char then
-		return
-	end
+	if not char then return end
 	isIntentionalReset = true
 	isHealingStandby = false
 	setSafeSpotActive(false, false)
 	local hum = char:FindFirstChildOfClass("Humanoid")
-	if hum then
-		hum.Health = 0
-	end
+	if hum then hum.Health = 0 end
 	char:BreakJoints()
 	task.delay(0.6, function()
 		if isCurrentRun() then
 			isIntentionalReset = false
-			if not keepWorldResetFlag then
-				isWorldAutoKillResetting = false
-			end
+			if not keepWorldResetFlag then isWorldAutoKillResetting = false end
 		end
 	end)
 end
@@ -1596,39 +1268,23 @@ task.spawn(function()
 			end
 
 			for _, npc in ipairs(models) do
-				if not isCurrentRun() or not AutoTP or updateHealStandby() or isBusyWithObjective() or not isInDungeonMap() then
-					break
-				end
+				if not isCurrentRun() or not AutoTP or updateHealStandby() or isBusyWithObjective() or not isInDungeonMap() then break end
 				local targetRoot = getTargetRoot(npc)
 				local myRoot = getRootPart()
 				if targetRoot and myRoot then
-					local zeroHpSince = nil
 					while isCurrentRun() and AutoTP and npc.Parent == npcFolder do
-						if updateHealStandby() or isBusyWithObjective() or not isInDungeonMap() then
-							break
-						end
+						if updateHealStandby() or isBusyWithObjective() or not isInDungeonMap() then break end
 						local hum = npc:FindFirstChildOfClass("Humanoid")
-						if hum and hum.Health <= 0 then
-							zeroHpSince = zeroHpSince or os.clock()
-							if (os.clock() - zeroHpSince) >= 0.08 then
-								break
-							end
-						else
-							zeroHpSince = nil
-						end
+						if hum and hum.Health <= 0 then break end
 						myRoot = getRootPart()
-						if not myRoot then
-							break
-						end
+						if not myRoot then break end
 
 						local safeCF, dodging, newThreats = getSafeNPCFarmCFrame(targetRoot, myRoot)
 						local now = os.clock()
 
 						if dodging then
 							if #newThreats > 0 then
-								if not areTrackedAttacksActive(lockedThreats) then
-									lockStartedAt = now
-								end
+								if not areTrackedAttacksActive(lockedThreats) then lockStartedAt = now end
 								lockedThreats = newThreats
 							end
 							lastDodgeCF = safeCF
@@ -1654,7 +1310,7 @@ task.spawn(function()
 							myRoot.AssemblyLinearVelocity = Vector3.zero
 							myRoot.AssemblyAngularVelocity = Vector3.zero
 							myRoot.CFrame = safeCF
-							task.wait(0.03)
+							RunService.Heartbeat:Wait()
 						end
 					end
 				end
@@ -1665,33 +1321,13 @@ task.spawn(function()
 end)
 
 task.spawn(function()
-	local latchedInDungeon = false
 	while isCurrentRun() do
-		pcall(function()
-			local inDungeon = isInDungeonMap()
-			if not AutoQ or not inDungeon then
-				latchedInDungeon = false
-				task.wait(0.4)
-				return
-			end
-
-			if latchedInDungeon then
-				task.wait(0.5)
-				return
-			end
-
-			local holder = getExactAutoAttackHolder()
-			local explicit = getExplicitAutoAttackState(holder)
-			if explicit == true then
-				latchedInDungeon = true
-				return
-			end
-
-			if triggerAutoAttackOnce() then
-				latchedInDungeon = true
-			end
-		end)
-		task.wait(0.4)
+		if not AutoQ or not isInDungeonMap() then
+			task.wait(0.25)
+		else
+			tapKey(Enum.KeyCode.Q)
+			task.wait(0.14)
+		end
 	end
 end)
 
@@ -1699,7 +1335,7 @@ task.spawn(function()
 	local trackedTool = nil
 	while isCurrentRun() do
 		pcall(function()
-			if not UseFireball or not isInDungeonMap() or isIntentionalReset or isWorldAutoKillResetting then
+			if not UseFireball or isIntentionalReset or isWorldAutoKillResetting then
 				trackedTool = nil
 				return
 			end
@@ -1714,7 +1350,7 @@ task.spawn(function()
 				if trackedTool and trackedTool:IsA("Tool") then
 					if trackedTool.Parent ~= character then
 						humanoid:EquipTool(trackedTool)
-						task.wait(0.08)
+						RunService.Heartbeat:Wait()
 					end
 					if trackedTool.Parent == character then
 						trackedTool:Activate()
@@ -1730,23 +1366,23 @@ task.spawn(function()
 	while isCurrentRun() do
 		pcall(function()
 			if not AutoMinigames or not isInDungeonMap() or updateHealStandby() or isIntentionalReset or isWorldAutoKillResetting then
-				isFarmingMinigame = false
+				isFarmingSwitch = false
+				isFarmingKey = false
 				task.wait(0.5)
 				return
 			end
 			local dungeonMap = workspace:FindFirstChild("DungeonMap")
 			if dungeonMap then
-				local activeCheck = function()
-					return AutoMinigames
-				end
+				local activeCheck = function() return AutoMinigames end
 				for _, worldFolder in ipairs(dungeonMap:GetChildren()) do
-					if not isCurrentRun() or not AutoMinigames or updateHealStandby() or isIntentionalReset or isWorldAutoKillResetting then
-						break
-					end
-					processWorldMinigames(worldFolder, activeCheck)
+					if not isCurrentRun() or not AutoMinigames or updateHealStandby() or isIntentionalReset or isWorldAutoKillResetting then break end
+					processWorldSwitches(worldFolder, activeCheck)
+					if not isCurrentRun() or not AutoMinigames or updateHealStandby() or isIntentionalReset or isWorldAutoKillResetting then break end
+					processWorldKeysAndReaders(worldFolder, MinigameKeyNames, activeCheck)
 				end
 			end
-			isFarmingMinigame = false
+			isFarmingSwitch = false
+			isFarmingKey = false
 		end)
 		task.wait(0.65)
 	end
@@ -1776,9 +1412,7 @@ task.spawn(function()
 				collectTouchPickup(nextPickup)
 				if nextPickup.Parent then
 					skippedPickups[nextPickup] = true
-					task.delay(3, function()
-						skippedPickups[nextPickup] = nil
-					end)
+					task.delay(3, function() skippedPickups[nextPickup] = nil end)
 				end
 			else
 				isPickingUpBonus = false
@@ -1790,10 +1424,10 @@ task.spawn(function()
 end)
 
 task.spawn(function()
+	local hasFiredStart = false
 	local wasInDungeon = false
 	local lastGuardTP = 0
-	local lastFireTime = 0
-	local startDelay = 2.5
+	local startDelay = 3.5
 
 	while isCurrentRun() do
 		local ok, err = pcall(function()
@@ -1805,19 +1439,18 @@ task.spawn(function()
 			local inDungeon = isInDungeonMap()
 			if inDungeon then
 				wasInDungeon = true
-				lastFireTime = 0
 				isAwaitingDungeonEntry = false
 				isStartingDungeon = false
 				task.wait(0.5)
 				return
 			elseif wasInDungeon then
 				wasInDungeon = false
-				lastFireTime = 0
+				hasFiredStart = false
 				isAwaitingDungeonEntry = false
 			end
 
 			if not AutoStartDungeon or updateHealStandby() then
-				lastFireTime = 0
+				hasFiredStart = false
 				isStartingDungeon = false
 				isAwaitingDungeonEntry = false
 				task.wait(0.3)
@@ -1826,7 +1459,7 @@ task.spawn(function()
 
 			local padStone = getPadStone()
 			if not padStone then
-				lastFireTime = 0
+				hasFiredStart = false
 				isStartingDungeon = false
 				isAwaitingDungeonEntry = false
 				task.wait(0.4)
@@ -1835,7 +1468,7 @@ task.spawn(function()
 
 			if isPartyBusyWithOthers(padStone, PAD_GUARD_RADIUS) then
 				isStartingDungeon = false
-				lastFireTime = 0
+				hasFiredStart = false
 				if (os.clock() - lastGuardTP) >= 1.2 then
 					lastGuardTP = os.clock()
 					teleportToPos(GUARD_WAIT_POS)
@@ -1856,7 +1489,7 @@ task.spawn(function()
 				local currentPad = getPadStone()
 				if not currentPad or isPartyBusyWithOthers(currentPad, PAD_GUARD_RADIUS) then
 					aborted = true
-					lastFireTime = 0
+					hasFiredStart = false
 					lastGuardTP = os.clock()
 					teleportToPos(GUARD_WAIT_POS)
 					break
@@ -1867,21 +1500,21 @@ task.spawn(function()
 				waited = waited + step
 			end
 
-			if not aborted and isCurrentRun() and AutoStartDungeon and not updateHealStandby() then
+			if not aborted and isCurrentRun() and AutoStartDungeon and not updateHealStandby() and not hasFiredStart then
 				local finalPad = getPadStone()
 				if finalPad and not isPartyBusyWithOthers(finalPad, PAD_GUARD_RADIUS) then
-					local now = os.clock()
-					if (now - lastFireTime) >= 3.0 then
-						lastFireTime = now
-						isAwaitingDungeonEntry = true
-						fireDungeonStartRemote()
+					hasFiredStart = true
+					isAwaitingDungeonEntry = true
+					local event = ReplicatedStorage:FindFirstChild("DungeonPartyRemote")
+					if event and event:IsA("RemoteEvent") then
+						event:FireServer("start")
 					end
 					isStartingDungeon = false
 
 					local waitStart = os.clock()
-					while isCurrentRun() and AutoStartDungeon and isAwaitingDungeonEntry and not isInDungeonMap() and (os.clock() - waitStart) < 5 do
+					while isCurrentRun() and AutoStartDungeon and isAwaitingDungeonEntry and not isInDungeonMap() and (os.clock() - waitStart) < 8 do
 						if isPartyBusyWithOthers(finalPad, PAD_GUARD_RADIUS) then
-							lastFireTime = 0
+							hasFiredStart = false
 							lastGuardTP = os.clock()
 							teleportToPos(GUARD_WAIT_POS)
 							break
@@ -1889,8 +1522,9 @@ task.spawn(function()
 						task.wait(0.35)
 					end
 					isAwaitingDungeonEntry = false
+					if not isInDungeonMap() then hasFiredStart = false end
 				else
-					lastFireTime = 0
+					hasFiredStart = false
 					isStartingDungeon = false
 					lastGuardTP = os.clock()
 					teleportToPos(GUARD_WAIT_POS)
@@ -1965,58 +1599,24 @@ end)
 -- 4. MAIN TAB (CATEGORIZED)
 -- ==========================================
 MainTab:Section({ Title = "Main AutoFarm" })
-createManagedToggle(MainTab, "AutoFarm Mobs", function()
-	return AutoTP
-end, function(v)
-	AutoTP = v
-end)
-createManagedToggle(MainTab, "Dodge Mobs Attacks", function()
-	return DodgeAttacks
-end, function(v)
-	DodgeAttacks = v
-end)
-createManagedToggle(MainTab, "Auto Attack", function()
-	return AutoQ
-end, function(v)
-	AutoQ = v
-end)
-createManagedToggle(MainTab, "Allow the Use of Skills", function()
-	return UseFireball
-end, function(v)
-	UseFireball = v
-end)
+createManagedToggle(MainTab, "AutoFarm Mobs", function() return AutoTP end, function(v) AutoTP = v end)
+createManagedToggle(MainTab, "Dodge Mobs Attacks", function() return DodgeAttacks end, function(v) DodgeAttacks = v end)
+createManagedToggle(MainTab, "Auto Attack", function() return AutoQ end, function(v) AutoQ = v end)
+createManagedToggle(MainTab, "Allow the Use of Skills", function() return UseFireball end, function(v) UseFireball = v end)
 
-MainTab:Section({ Title = "Dungeon Objectives & Bonus" })
-createManagedToggle(MainTab, "Auto Minigames", function()
-	return AutoMinigames
-end, function(v)
+MainTab:Section({ Title = "Minigames" })
+createManagedToggle(MainTab, "Auto Minigames", function() return AutoMinigames end, function(v)
 	AutoMinigames = v
 	if not v then
-		isFarmingMinigame = false
+		isFarmingSwitch = false
+		isFarmingKey = false
 	end
 end)
-createManagedToggle(MainTab, "AutoPickup Bonus", function()
-	return AutoPickupBonus
-end, function(v)
-	AutoPickupBonus = v
-	if not v then
-		isPickingUpBonus = false
-	end
-end)
+createManagedToggle(MainTab, "AutoPickup Bonus", function() return AutoPickupBonus end, function(v) AutoPickupBonus = v; if not v then isPickingUpBonus = false end end)
 
 MainTab:Section({ Title = "Start Restart & Survival" })
-createManagedToggle(MainTab, "AutoStart Dungeon", function()
-	return AutoStartDungeon
-end, function(v)
-	AutoStartDungeon = v
-	if not v then
-		isStartingDungeon = false
-		isAwaitingDungeonEntry = false
-	end
-end)
-createManagedToggle(MainTab, "Allow to ServerHop", function()
-	return AllowToServerHop
-end, function(v)
+createManagedToggle(MainTab, "AutoStart Dungeon", function() return AutoStartDungeon end, function(v) AutoStartDungeon = v; if not v then isStartingDungeon = false; isAwaitingDungeonEntry = false end end)
+createManagedToggle(MainTab, "Allow to ServerHop", function() return AllowToServerHop end, function(v)
 	AllowToServerHop = v
 	if not v then
 		cancelPadServerHopCountdown("toggle disabled")
@@ -2038,15 +1638,7 @@ MainTab:Dropdown({
 		end
 	end,
 })
-createManagedToggle(MainTab, "Safe Heal (StandBy UPD)", function()
-	return AutoHealStandby
-end, function(v)
-	AutoHealStandby = v
-	if not v then
-		isHealingStandby = false
-		setSafeSpotActive(false, false)
-	end
-end)
+createManagedToggle(MainTab, "Safe Heal (StandBy UPD)", function() return AutoHealStandby end, function(v) AutoHealStandby = v; if not v then isHealingStandby = false; setSafeSpotActive(false, false) end end)
 
 -- ==========================================
 -- 5. CONFIGURATIONS TAB
@@ -2063,22 +1655,14 @@ ConfigTab:Toggle({
 	end,
 })
 
-createManagedToggle(ConfigTab, "Auto Re-Execute", function()
-	return AutoReExecute
-end, function(v)
+createManagedToggle(ConfigTab, "Auto Re-Execute", function() return AutoReExecute end, function(v)
 	AutoReExecute = v
-	if not v then
-		_G.RaptorHub_AS_Dungeon_Queued = false
-	end
+	if not v then _G.RaptorHub_AS_Dungeon_Queued = false end
 end)
 
-createManagedToggle(ConfigTab, "FPS Boost", function()
-	return FPSBoostEnabled
-end, function(v)
+createManagedToggle(ConfigTab, "FPS Boost", function() return FPSBoostEnabled end, function(v)
 	FPSBoostEnabled = v
-	if FPSBoostEnabled and isInDungeonMap() then
-		destroyAreaBuilds()
-	end
+	if FPSBoostEnabled and isInDungeonMap() then destroyAreaBuilds() end
 end)
 
 ConfigTab:Section({ Title = "Combat & Dodge Tuning" })
@@ -2087,27 +1671,21 @@ ConfigTab:Slider({
 	Title = "Dodge Padding (Studs)",
 	Step = 1,
 	Value = { Min = 0, Max = 20, Default = DodgePadding },
-	Callback = function(v)
-		DodgePadding = v
-	end,
+	Callback = function(v) DodgePadding = v end,
 })
 
 ConfigTab:Slider({
 	Title = "Distance Behind",
 	Step = 1,
 	Value = { Min = 0, Max = 15, Default = DistanceBehind },
-	Callback = function(v)
-		DistanceBehind = v
-	end,
+	Callback = function(v) DistanceBehind = v end,
 })
 
 ConfigTab:Slider({
 	Title = "Height Offset",
 	Step = 1,
 	Value = { Min = -10, Max = 25, Default = HeightOffset },
-	Callback = function(v)
-		HeightOffset = v
-	end,
+	Callback = function(v) HeightOffset = v end,
 })
 
 ConfigTab:Section({ Title = "Interface" })
@@ -2115,9 +1693,7 @@ ConfigTab:Section({ Title = "Interface" })
 ConfigTab:Keybind({
 	Title = "Toggle GUI Keybind",
 	Value = "K",
-	Callback = function()
-		toggleOrOpenWindow()
-	end,
+	Callback = function() toggleOrOpenWindow() end,
 })
 
 applyLockAllState()
