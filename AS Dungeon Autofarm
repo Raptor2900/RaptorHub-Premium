@@ -411,7 +411,7 @@ local cachedDangerSnap = {}
 local lastDangerCacheTime = 0
 local MAX_DANGER_PARTS = 64
 
-local DistanceBehind = 5
+local DistanceBehind = 3
 local HeightOffset = 0
 
 local LowHPThreshold = 0.20
@@ -613,7 +613,9 @@ local function clickGuiButtonOnce(btn)
 							return true
 						end
 					elseif conn and type(conn.Function) == "function" then
-						local fired = pcall(conn.Function)
+						local fired = pcall(function()
+							conn.Function()
+						end)
 						if fired then
 							return true
 						end
@@ -1035,8 +1037,8 @@ local function getSafeNPCFarmCFrame(targetRoot, myRoot)
 	end
 
 	local angles = { 0, 45, -45, 90, -90, 135, -135, 180 }
-	local radii = { math.max(DistanceBehind, 7), 14, 24 }
-	local heights = { HeightOffset, HeightOffset + 12, HeightOffset + 26 }
+	local radii = { math.max(DistanceBehind, 5), 12, 20 }
+	local heights = { HeightOffset, HeightOffset + 10, HeightOffset + 22 }
 
 	local bestPos, bestScore = nil, math.huge
 	local targetCF = targetRoot.CFrame
@@ -1061,7 +1063,7 @@ local function getSafeNPCFarmCFrame(targetRoot, myRoot)
 		end
 	end
 
-	local fallbackPos = Vector3.new(basePos.X, targetRoot.Position.Y + 38, basePos.Z)
+	local fallbackPos = Vector3.new(basePos.X, targetRoot.Position.Y + 34, basePos.Z)
 	return CFrame.new(fallbackPos, targetRoot.Position), true, combinedThreats
 end
 
@@ -1600,13 +1602,19 @@ task.spawn(function()
 				local targetRoot = getTargetRoot(npc)
 				local myRoot = getRootPart()
 				if targetRoot and myRoot then
+					local zeroHpSince = nil
 					while isCurrentRun() and AutoTP and npc.Parent == npcFolder do
 						if updateHealStandby() or isBusyWithObjective() or not isInDungeonMap() then
 							break
 						end
 						local hum = npc:FindFirstChildOfClass("Humanoid")
 						if hum and hum.Health <= 0 then
-							break
+							zeroHpSince = zeroHpSince or os.clock()
+							if (os.clock() - zeroHpSince) >= 0.08 then
+								break
+							end
+						else
+							zeroHpSince = nil
 						end
 						myRoot = getRootPart()
 						if not myRoot then
@@ -1646,7 +1654,7 @@ task.spawn(function()
 							myRoot.AssemblyLinearVelocity = Vector3.zero
 							myRoot.AssemblyAngularVelocity = Vector3.zero
 							myRoot.CFrame = safeCF
-							RunService.Heartbeat:Wait()
+							task.wait(0.03)
 						end
 					end
 				end
@@ -1681,8 +1689,6 @@ task.spawn(function()
 
 			if triggerAutoAttackOnce() then
 				latchedInDungeon = true
-			elseif not holder and isRobloxFocused then
-				tapKey(Enum.KeyCode.Q)
 			end
 		end)
 		task.wait(0.4)
@@ -1693,7 +1699,7 @@ task.spawn(function()
 	local trackedTool = nil
 	while isCurrentRun() do
 		pcall(function()
-			if not UseFireball or isIntentionalReset or isWorldAutoKillResetting then
+			if not UseFireball or not isInDungeonMap() or isIntentionalReset or isWorldAutoKillResetting then
 				trackedTool = nil
 				return
 			end
@@ -1708,7 +1714,7 @@ task.spawn(function()
 				if trackedTool and trackedTool:IsA("Tool") then
 					if trackedTool.Parent ~= character then
 						humanoid:EquipTool(trackedTool)
-						RunService.Heartbeat:Wait()
+						task.wait(0.08)
 					end
 					if trackedTool.Parent == character then
 						trackedTool:Activate()
